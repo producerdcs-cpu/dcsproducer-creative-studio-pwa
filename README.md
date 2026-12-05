@@ -1,28 +1,43 @@
-# DcsProducer® Creative Studio — PWA (Fase 1)
+# Dcs Producer® Creative Studio — Studio OS
 
-Scaffold do núcleo pessoal instalável sob governança AEGIS.
+**Fase 2** · Plataforma web do ecossistema Dcs Producer®
+
+Centraliza produção, CRM de produção, Studio IA, Flow, MetaRAG Corpus, Vitrine, Governança (Gate Aegis) e Entrega.
+
+## Agentes SIA ativos (pós Unhobble)
+
+| Agente | Papel |
+|--------|-------|
+| **Arauto** | Orquestrador único |
+| **LUME** | Compõe tela |
+| **MetaRAG** | Contexto / RAG / Corpus |
+| **Gate Aegis** | Governança e segurança |
+| **Kron** | Registro |
+| **SENTRA** | Risco e compliance |
+
+Nexus foi arquivado como agente (função absorvida pelo Arauto + skill `career-gap-analyzer`). Pode ser recriado no futuro como skill leve se houver necessidade real de orquestração de APIs.
 
 ## Stack
-- React 18 + Vite + TypeScript
-- Tailwind CSS (cores oficiais da brand)
-- vite-plugin-pwa (manifest + service worker)
 
-## Como rodar local
-```bash
-npm install
-npm run dev
-npm run build
-npm run preview
-```
+- React + TanStack Router / Start
+- Tailwind CSS
+- Better Auth + PGlite
+- Integração SIA GenAI (composeWithSia) com fallback local
+- Gate Aegis Pre-Send obrigatório
 
-## Deploy Vercel (HTTPS + instalar no celular)
+## Estações do Pipeline
 
-1. Abra https://vercel.com/new no celular ou PC
-2. Importe o repo `producerdcs-cpu/dcsproducer-creative-studio-pwa`
-3. Framework: **Vite** · Build: `npm run build` · Output: `dist`
-4. Deploy → copie a URL `https://….vercel.app`
-5. No **Chrome Android**, abra a URL → menu **⋮** → **Instalar app** / **Adicionar à tela inicial**
+Pessoal → Vitrine → Governança → Entrega de vendas
 
-## Gate AEGIS
-Evidence Pack Hackathon: APROVADO (submission pública sanitizada).  
-Labs 01–04: VALIDATED. Brand: DcsProducer® Creative Studio.
+## Gate Aegis
+
+Todo push, merge e publicação passa pelo validador Pre-Send.  
+Marca, NOTICE e LICENSE oficiais preservados.
+
+## Deploy
+
+Vercel — projeto existente `dcsproducer-creative-studio-pwa`
+
+---
+
+**Dcs Producer®** · Engenharia de Software · Tecnologia · Gestão · Inovação
