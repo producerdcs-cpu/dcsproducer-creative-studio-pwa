@@ -9,6 +9,7 @@
 - [x] docs/governance/fase-1-baseline.md
 - [x] src/lib/domain.ts — agentes SIA sem Nexus (Unhobble)
 - [x] src/lib/store.ts — pipeline, runs e desk
+- [x] src/lib/compose.functions.ts — SIA GenAI + fallback atelier
 - [x] NOTICE + LICENSE preservados
 
 ## Agentes ativos
@@ -27,7 +28,6 @@ Nexus arquivado como agente.
 
 ## Próximos arquivos do core
 
-- [ ] src/lib/compose.functions.ts (SIA GenAI)
 - [ ] src/routes/estudio.tsx
 - [ ] src/routes/pipeline.tsx
 - [ ] src/routes/vitrine.tsx
