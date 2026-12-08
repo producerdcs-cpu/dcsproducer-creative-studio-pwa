@@ -19,11 +19,12 @@ Nexus foi arquivado como agente (função absorvida pelo Arauto + skill `career-
 
 ## Stack
 
-- React + TanStack Router / Start
+- React 18 + TanStack Router 1.171 / Start 1.170.1 + Vite 8
 - Tailwind CSS
 - Better Auth + PGlite
 - Integração SIA GenAI (composeWithSia) com fallback local
 - Gate Aegis Pre-Send obrigatório
+- Deploy na Vercel via Nitro (o app deixa de ser puramente estático: SSR + server functions)
 
 ## Estações do Pipeline
 

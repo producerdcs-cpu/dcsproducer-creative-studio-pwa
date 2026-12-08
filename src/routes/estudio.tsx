@@ -6,6 +6,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AGENTS, GATE, STAGES, type StageId } from "@/lib/domain";
 import { useDesk } from "@/lib/store";
+import { composeWithSia } from "@/lib/compose.functions";
 
 export const Route = createFileRoute("/estudio")({
   head: () => ({
@@ -34,18 +35,42 @@ function EstudioPage() {
     setResult(null);
 
     try {
-      // Em produção completa: chamar composeWithSia
-      // Por enquanto: feedback local de core seguro
-      const stageLabel = STAGES.find((s) => s.id === stage)?.label ?? stage;
-      const note = `Estúdio recebeu o pedido na estação ${stageLabel}.\n\n${GATE}\n\nAgentes ativos: ${AGENTS.map((a) => a.name).join(", ")}.\n\nPedido: “${prompt.slice(0, 200)}”`;
+      // A chave XAI_API_KEY só existe no servidor: composeWithSia roda como
+      // server function (TanStack Start) e nunca expõe a chave ao cliente.
+      // Sem a chave, o servidor responde com o fallback local (atelier).
+      const { source, screen, note } = await composeWithSia({
+        data: {
+          prompt: prompt.trim(),
+          stage,
+          lineId: "studio",
+          skills: ["brand"],
+          agents: ["arauto", "lume"],
+        },
+      });
 
-      setResult(note);
+      const origin =
+        source === "sia" ? "Orquestrador SIA (remoto)" : "Ateliê local (fallback)";
+      setResult(
+        `${screen.title}\n\n${screen.synthesis}\n\nOrigem: ${origin}. ${note}\n\n${GATE}\n\nAgentes ativos: ${AGENTS.map((a) => a.name).join(", ")}.`,
+      );
 
-      addCard({
-        title: prompt.slice(0, 60) || "Pedido do estúdio",
+      addRun({
+        id: crypto.randomUUID(),
+        createdAt: Date.now(),
+        prompt: prompt.trim(),
         lineId: "studio",
         stage,
-        summary: prompt.slice(0, 160),
+        skills: ["brand"],
+        agents: ["arauto", "lume"],
+        source,
+        screen,
+      });
+
+      addCard({
+        title: screen.title.slice(0, 60) || "Pedido do estúdio",
+        lineId: "studio",
+        stage,
+        summary: screen.subtitle.slice(0, 160),
         skills: ["brand"],
         agents: ["arauto", "lume"],
         rag: "Origem registrada no estúdio. Aguardando fechamento RAG.",

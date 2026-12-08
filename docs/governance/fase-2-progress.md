@@ -33,8 +33,8 @@ Nexus arquivado como agente.
 
 - [ ] src/components/chrome.tsx
 - [ ] src/components/landing.tsx
-- [ ] Ajustes package.json + stack TanStack
-- [ ] Integração completa composeWithSia nas rotas
+- [x] Ajustes package.json + stack TanStack (opção B: TanStack Start 1.170.1 + Vite 8.4.1 + nitro para Vercel; preparado localmente, sem push)
+- [x] Integração completa composeWithSia nas rotas (/estudio chama a server function; sem XAI_API_KEY o servidor usa o fallback atelier)
 
 ## Decisões de governança
 

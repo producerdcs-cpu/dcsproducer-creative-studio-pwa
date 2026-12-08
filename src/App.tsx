@@ -17,12 +17,12 @@ export default function App() {
 
       <main className="flex-1 px-4 py-6 space-y-6 max-w-lg mx-auto w-full">
         <StatusCard
-          title="Labs AEGIS (4/4 service layer)"
+          title="Labs AEGIS — registro de baseline"
           items={[
-            { label: "Lab 01 — Observability + RAG", status: "VALIDATED" },
-            { label: "Lab 02 — DevSecOps Gate", status: "VALIDATED" },
-            { label: "Lab 03 — Event-Driven Generative", status: "VALIDATED" },
-            { label: "Lab 04 — Clean Arch + Containers", status: "VALIDATED" },
+            { label: "Lab 01 — Observability + RAG — baseline de 3 de dezembro de 2026; evidência não vinculada nesta página", status: "REGISTRADO" },
+            { label: "Lab 02 — DevSecOps Gate — baseline de 3 de dezembro de 2026; evidência não vinculada nesta página", status: "REGISTRADO" },
+            { label: "Lab 03 — Event-Driven Generative — baseline de 3 de dezembro de 2026; evidência não vinculada nesta página", status: "REGISTRADO" },
+            { label: "Lab 04 — Clean Arch + Containers — baseline de 3 de dezembro de 2026; evidência não vinculada nesta página", status: "REGISTRADO" },
           ]}
         />
 
@@ -31,8 +31,9 @@ export default function App() {
         <div className="rounded-xl border border-graphite bg-[#111] p-4 text-sm text-[#ccc]">
           <p className="text-gold font-medium mb-2">Status consolidado</p>
           <p>
-            Labs 01–04 VALIDATED · Tesseract privado · Evidence Pack Hackathon APROVADO
-            (submission pública). Ícones prontos. Deploy na Vercel para HTTPS e instalação no celular.
+            Labs 01–04 e Evidence Pack constam do registro de baseline de 3 de
+            dezembro de 2026, sem evidência vinculada nesta página. Tesseract
+            privado. Ícones prontos. Deploy na Vercel para HTTPS e instalação no celular.
           </p>
         </div>
       </main>
