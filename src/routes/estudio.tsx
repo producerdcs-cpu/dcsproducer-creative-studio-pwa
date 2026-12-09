@@ -1,10 +1,12 @@
 /**
  * /estudio — Núcleo do Studio IA
  * Dcs Producer® Creative Studio — Fase 2
+ * Validação: composeInputSchema (Zod)
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AGENTS, GATE, STAGES, type StageId } from "@/lib/domain";
+import { safeParseCompose } from "@/lib/schemas";
 import { useDesk } from "@/lib/store";
 import { composeWithSia } from "@/lib/compose.functions";
 
@@ -26,26 +28,28 @@ function EstudioPage() {
   const [error, setError] = useState("");
 
   async function handleCompose() {
-    if (prompt.trim().length < 8) {
-      setError("Descreva a tela em pelo menos uma frase.");
-      return;
-    }
-    setBusy(true);
     setError("");
     setResult(null);
 
+    const parsed = safeParseCompose({
+      prompt: prompt.trim(),
+      stage,
+      lineId: "studio",
+      skills: ["brand"],
+      agents: ["arauto", "lume"],
+    });
+
+    if (!parsed.success) {
+      const first = parsed.error.errors[0];
+      setError(first?.message ?? "Dados inválidos");
+      return;
+    }
+
+    setBusy(true);
+
     try {
-      // A chave XAI_API_KEY só existe no servidor: composeWithSia roda como
-      // server function (TanStack Start) e nunca expõe a chave ao cliente.
-      // Sem a chave, o servidor responde com o fallback local (atelier).
       const { source, screen, note } = await composeWithSia({
-        data: {
-          prompt: prompt.trim(),
-          stage,
-          lineId: "studio",
-          skills: ["brand"],
-          agents: ["arauto", "lume"],
-        },
+        data: parsed.data,
       });
 
       const origin =
@@ -57,22 +61,22 @@ function EstudioPage() {
       addRun({
         id: crypto.randomUUID(),
         createdAt: Date.now(),
-        prompt: prompt.trim(),
-        lineId: "studio",
-        stage,
-        skills: ["brand"],
-        agents: ["arauto", "lume"],
+        prompt: parsed.data.prompt,
+        lineId: parsed.data.lineId,
+        stage: parsed.data.stage,
+        skills: parsed.data.skills,
+        agents: parsed.data.agents,
         source,
         screen,
       });
 
       addCard({
         title: screen.title.slice(0, 60) || "Pedido do estúdio",
-        lineId: "studio",
-        stage,
+        lineId: parsed.data.lineId,
+        stage: parsed.data.stage,
         summary: screen.subtitle.slice(0, 160),
-        skills: ["brand"],
-        agents: ["arauto", "lume"],
+        skills: parsed.data.skills,
+        agents: parsed.data.agents,
         rag: "Origem registrada no estúdio. Aguardando fechamento RAG.",
       });
     } catch (e) {
