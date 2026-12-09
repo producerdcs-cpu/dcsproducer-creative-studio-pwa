@@ -14,21 +14,54 @@ Centraliza produção, CRM de produção, Studio IA, Flow, MetaRAG Corpus, Vitri
 | **Gate Aegis** | Governança e segurança |
 | **Kron** | Registro |
 | **SENTRA** | Risco e compliance |
+| **Oferta** | Vendas |
 
 Nexus foi arquivado como agente (função absorvida pelo Arauto + skill `career-gap-analyzer`). Pode ser recriado no futuro como skill leve se houver necessidade real de orquestração de APIs.
 
 ## Stack
 
-- React 18 + TanStack Router 1.171 / Start 1.170.1 + Vite 8
+- React 18 + TanStack Router / Start + Vite
 - Tailwind CSS
-- Better Auth + PGlite
-- Integração SIA GenAI (composeWithSia) com fallback local
+- Zustand
+- **Zod** (validação de formulários e imagens)
+- Integração SIA GenAI (`composeWithSia`) com fallback local (atelier)
 - Gate Aegis Pre-Send obrigatório
-- Deploy na Vercel via Nitro (o app deixa de ser puramente estático: SSR + server functions)
 
 ## Estações do Pipeline
 
 Pessoal → Vitrine → Governança → Entrega de vendas
+
+## Validação Zod (`src/lib/schemas.ts`)
+
+| Schema | Uso |
+|--------|-----|
+| `composeInputSchema` | Pedido do Estúdio (prompt, stage, lineId, skills, agents) |
+| `leadSchema` | Formulário de interesse da Vitrine |
+| `imageFileSchema` | Upload de imagem (máx. 5 MB, JPEG/PNG/WebP/SVG) |
+| `imageUrlSchema` | URL de imagem |
+| `assetSchema` | Asset/evidência com título + imagem (arquivo ou URL) |
+
+Helpers: `safeParseCompose`, `safeParseLead`, `safeParseAsset`.
+
+### Exemplo — validação de imagem
+
+```ts
+import { imageFileSchema, assetSchema, safeParseAsset } from "@/lib/schemas";
+
+// Arquivo
+const fileResult = imageFileSchema.safeParse(fileInput.files?.[0]);
+
+// Asset completo
+const parsed = safeParseAsset({
+  title: "Capa do case",
+  lineId: "studio",
+  stage: "vitrine",
+  image: file, // ou imageUrl: "https://..."
+});
+if (!parsed.success) {
+  console.error(parsed.error.errors[0]?.message);
+}
+```
 
 ## Gate Aegis
 
@@ -38,6 +71,12 @@ Marca, NOTICE e LICENSE oficiais preservados.
 ## Deploy
 
 Vercel — projeto existente `dcsproducer-creative-studio-pwa`
+
+```bash
+npm install
+npm run dev
+npm run build
+```
 
 ---
 
