@@ -1,9 +1,12 @@
 /**
  * /vitrine — Vitrine comercial
  * Dcs Producer® Creative Studio — Fase 2
+ * Validação: leadSchema (Zod)
  */
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { GATE } from "@/lib/domain";
+import { safeParseLead } from "@/lib/schemas";
 import { useDesk } from "@/lib/store";
 
 export const Route = createFileRoute("/vitrine")({
@@ -17,6 +20,7 @@ function VitrinePage() {
   const cards = useDesk((s) => s.cards);
   const leads = useDesk((s) => s.leads);
   const addLead = useDesk((s) => s.addLead);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const vitrineCards = cards.filter(
     (c) => c.stage === "vitrine" || c.stage === "vendas" || c.ragClosed,
@@ -24,13 +28,24 @@ function VitrinePage() {
 
   function handleInterest(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setFormError(null);
     const form = e.currentTarget;
     const data = new FormData(form);
-    const name = String(data.get("name") || "").trim();
-    const org = String(data.get("org") || "").trim();
-    const message = String(data.get("message") || "").trim();
-    if (!name || !message) return;
-    addLead({ name, org, lineId: "studio", message });
+
+    const parsed = safeParseLead({
+      name: String(data.get("name") || "").trim(),
+      org: String(data.get("org") || "").trim(),
+      lineId: "studio",
+      message: String(data.get("message") || "").trim(),
+    });
+
+    if (!parsed.success) {
+      const first = parsed.error.errors[0];
+      setFormError(first?.message ?? "Dados inválidos");
+      return;
+    }
+
+    addLead(parsed.data);
     form.reset();
   }
 
@@ -45,7 +60,9 @@ function VitrinePage() {
       <section className="mb-10">
         <h2 className="text-lg font-medium text-amber-100/90 mb-4">Peças na vitrine</h2>
         {vitrineCards.length === 0 ? (
-          <p className="text-sm text-white/40">Nenhuma peça publicada ainda. Use o Estúdio e avance no Pipeline.</p>
+          <p className="text-sm text-white/40">
+            Nenhuma peça publicada ainda. Use o Estúdio e avance no Pipeline.
+          </p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {vitrineCards.map((card) => (
@@ -72,7 +89,6 @@ function VitrinePage() {
         <form onSubmit={handleInterest} className="space-y-3">
           <input
             name="name"
-            required
             placeholder="Seu nome"
             className="w-full rounded bg-white/5 border border-white/10 px-3 py-2 text-sm"
           />
@@ -83,11 +99,11 @@ function VitrinePage() {
           />
           <textarea
             name="message"
-            required
             rows={3}
             placeholder="Mensagem"
             className="w-full rounded bg-white/5 border border-white/10 px-3 py-2 text-sm"
           />
+          {formError && <p className="text-sm text-red-400">{formError}</p>}
           <button
             type="submit"
             className="rounded bg-amber-500/90 hover:bg-amber-400 text-[#0B1220] font-medium px-5 py-2.5 text-sm"
@@ -101,7 +117,10 @@ function VitrinePage() {
             <p className="text-xs text-white/40 uppercase tracking-wide">Leads recentes</p>
             {leads.slice(0, 5).map((lead) => (
               <div key={lead.id} className="text-sm border-l-2 border-amber-500/40 pl-3">
-                <p className="font-medium">{lead.name}{lead.org ? ` · ${lead.org}` : ""}</p>
+                <p className="font-medium">
+                  {lead.name}
+                  {lead.org ? ` · ${lead.org}` : ""}
+                </p>
                 <p className="text-white/50 text-xs">{lead.message}</p>
               </div>
             ))}
