@@ -8,6 +8,7 @@
  */
 
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestIP } from "@tanstack/react-start/server";
 import {
   AGENTS,
   GATE,
@@ -18,6 +19,64 @@ import {
 } from "@/lib/domain";
 
 const MAX_PROMPT = 800;
+const MAX_TOKENS = 700;
+const SIA_TIMEOUT_MS = 20_000;
+
+// Listas permitidas: valores fora delas caem no padrão, nunca seguem crus
+// para o prompt remoto nem para a tela composta.
+const ALLOWED_STAGES = new Set<StageId>(STAGES.map((s) => s.id));
+const ALLOWED_LINES = new Set(["studio", "medbeds", "aegis"]);
+const ALLOWED_AGENTS = new Set(AGENTS.map((a) => a.id));
+const ALLOWED_SKILLS = new Set(["brand", "gap", "cpq", "pre-send", "rag-sst"]);
+
+// Limite de uso do caminho remoto (custo xAI). Contadores em memória, por
+// instância do servidor: são mitigação, não garantia distribuída — cold
+// start zera e instâncias paralelas contam separado. O teto duro continua
+// sendo o limite de gasto na conta xAI e/ou regra de rate limit na borda
+// (Vercel Firewall), a configurar fora do código. Ao atingir o limite, a
+// função degrada para o ateliê local em vez de falhar.
+function envLimit(name: string, fallback: number, max: number) {
+  const raw = Number(process.env[name]);
+  if (!Number.isFinite(raw) || raw <= 0) return fallback;
+  return Math.min(Math.floor(raw), max);
+}
+const IP_WINDOW_MS = 60 * 60 * 1000;
+const ipHits = new Map<string, number[]>();
+let dayKey = "";
+let dayCount = 0;
+
+function siaBudgetAvailable(): boolean {
+  const now = Date.now();
+  const today = new Date(now).toISOString().slice(0, 10);
+  if (today !== dayKey) {
+    dayKey = today;
+    dayCount = 0;
+  }
+  if (dayCount >= envLimit("SIA_DAILY_LIMIT", 100, 10_000)) return false;
+
+  let ip = "";
+  try {
+    ip = getRequestIP({ xForwardedFor: true }) ?? "";
+  } catch {
+    ip = "";
+  }
+  if (ip) {
+    const recent = (ipHits.get(ip) ?? []).filter((t) => now - t < IP_WINDOW_MS);
+    if (recent.length >= envLimit("SIA_IP_HOURLY_LIMIT", 10, 1_000)) {
+      ipHits.set(ip, recent);
+      return false;
+    }
+    recent.push(now);
+    ipHits.set(ip, recent);
+    if (ipHits.size > 5_000) {
+      for (const [key, hits] of ipHits) {
+        if (hits.every((t) => now - t >= IP_WINDOW_MS)) ipHits.delete(key);
+      }
+    }
+  }
+  dayCount += 1;
+  return true;
+}
 
 function asText(value: unknown, max: number) {
   if (typeof value !== "string") return "";
@@ -29,13 +88,23 @@ function parseInput(input: unknown): ComposeInput {
   const data = input as Partial<ComposeInput>;
   const prompt = asText(data.prompt, MAX_PROMPT);
   if (prompt.length < 8) throw new Error("Descreva a tela em pelo menos uma frase.");
-  const stage = (typeof data.stage === "string" ? data.stage : "pessoal") as StageId;
-  const lineId = typeof data.lineId === "string" ? data.lineId : "studio";
+  const stage: StageId =
+    typeof data.stage === "string" && ALLOWED_STAGES.has(data.stage as StageId)
+      ? (data.stage as StageId)
+      : "pessoal";
+  const lineId =
+    typeof data.lineId === "string" && ALLOWED_LINES.has(data.lineId)
+      ? data.lineId
+      : "studio";
   const skills = Array.isArray(data.skills)
-    ? data.skills.filter((item): item is string => typeof item === "string").slice(0, 6)
+    ? data.skills
+        .filter((item): item is string => typeof item === "string" && ALLOWED_SKILLS.has(item))
+        .slice(0, 6)
     : [];
   const agents = Array.isArray(data.agents)
-    ? data.agents.filter((item): item is string => typeof item === "string").slice(0, 8)
+    ? data.agents
+        .filter((item): item is string => typeof item === "string" && ALLOWED_AGENTS.has(item))
+        .slice(0, 8)
     : [];
   return { prompt, stage, lineId, skills, agents };
 }
@@ -95,9 +164,15 @@ function extractJson(text: string): unknown {
   }
 }
 
-async function trySia(input: ComposeInput, fallback: ScreenSpec): Promise<ScreenSpec | null> {
+type SiaResult =
+  | { kind: "ok"; screen: ScreenSpec }
+  | { kind: "limited" }
+  | { kind: "unavailable" };
+
+async function trySia(input: ComposeInput, fallback: ScreenSpec): Promise<SiaResult> {
   const apiKey = process.env.XAI_API_KEY;
-  if (!apiKey) return null;
+  if (!apiKey) return { kind: "unavailable" };
+  if (!siaBudgetAvailable()) return { kind: "limited" };
 
   const system = `Você é o orquestrador SIA do Dcs Producer® Creative Studio.
 Retorne APENAS um JSON válido no formato ScreenSpec (title, subtitle, kpis[3], pulse, rows, sources, synthesis, closure, governance, offer).
@@ -127,12 +202,14 @@ Não invente preços, links ou dados oficiais.`;
           { role: "user", content: user },
         ],
         temperature: 0.4,
+        max_tokens: MAX_TOKENS,
       }),
+      signal: AbortSignal.timeout(SIA_TIMEOUT_MS),
     });
 
     if (!response.ok) {
       console.error(`SIA compose failed: ${response.status}`);
-      return null;
+      return { kind: "unavailable" };
     }
 
     const body = (await response.json()) as {
@@ -140,11 +217,11 @@ Não invente preços, links ou dados oficiais.`;
     };
     const text = body.choices?.[0]?.message?.content ?? "";
     const parsed = extractJson(text);
-    if (!parsed || typeof parsed !== "object") return null;
+    if (!parsed || typeof parsed !== "object") return { kind: "unavailable" };
 
     // Normalização mínima
     const data = parsed as Record<string, unknown>;
-    return {
+    return { kind: "ok", screen: {
       ...fallback,
       title: typeof data.title === "string" ? data.title.slice(0, 80) : fallback.title,
       subtitle: typeof data.subtitle === "string" ? data.subtitle.slice(0, 220) : fallback.subtitle,
@@ -155,10 +232,10 @@ Não invente preços, links ou dados oficiais.`;
       sources: Array.isArray(data.sources)
         ? (data.sources as string[]).slice(0, 6)
         : fallback.sources,
-    };
+    } };
   } catch (err) {
-    console.error("SIA error", err);
-    return null;
+    console.error("SIA error", err instanceof Error ? err.message : "unknown");
+    return { kind: "unavailable" };
   }
 }
 
@@ -166,16 +243,20 @@ export const composeWithSia = createServerFn({ method: "POST" })
   .validator((input: unknown) => parseInput(input))
   .handler(async ({ data }) => {
     const fallback = composeAtelier(data);
+    let limited = false;
     try {
-      const screen = await trySia(data, fallback);
-      if (screen) return { source: "sia" as const, screen, note: "" };
+      const result = await trySia(data, fallback);
+      if (result.kind === "ok") return { source: "sia" as const, screen: result.screen, note: "" };
+      limited = result.kind === "limited";
     } catch (error) {
       console.error("SIA compose error", error instanceof Error ? error.message : "unknown");
     }
     return {
       source: "atelier" as const,
       screen: fallback,
-      note: "Orquestrador remoto indisponível. O ateliê compôs esta tela com o corpus da linha.",
+      note: limited
+        ? "Limite de uso do orquestrador remoto atingido por agora. O ateliê compôs esta tela com o corpus da linha."
+        : "Orquestrador remoto indisponível. O ateliê compôs esta tela com o corpus da linha.",
     };
   });
 
