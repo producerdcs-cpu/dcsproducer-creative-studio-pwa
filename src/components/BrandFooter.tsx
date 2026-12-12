@@ -15,7 +15,8 @@ export function BrandFooter() {
         composição é feita pelo ateliê local. Não digite dados pessoais ou
         sensíveis no prompt. O status exibido reflete verificações datadas e
         com escopo declarado; não garante ausência total de segredos,
-        disponibilidade contínua ou certificação.
+        disponibilidade contínua ou certificação. Se uma função passar a
+        coletar dados além disso, esta página será atualizada antes do uso.
       </p>
     </footer>
   );
