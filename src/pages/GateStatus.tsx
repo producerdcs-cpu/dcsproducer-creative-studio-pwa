@@ -24,6 +24,15 @@ export function GateStatus() {
         ]}
       />
       <StatusCard
+        title="Fase 2 — Studio OS (produção)"
+        items={[
+          { label: "Fase 2 em produção na Vercel — Início, Estúdio, Pipeline e Vitrine sem login", status: "OK" },
+          { label: "Compor com SIA provado em fallback local (Ateliê local); remoto não provado — depende de crédito na xAI", status: "REGISTRADO" },
+          { label: "Limite SIA 10/IP/hora e 100/dia, listas permitidas, max_tokens 700 (contadores em memória)", status: "OK" },
+          { label: "Nitro RC aceito por Dcs em 11 de dezembro de 2026", status: "REGISTRADO" },
+        ]}
+      />
+      <StatusCard
         title="Fase 1 — Creative Studio"
         items={[
           { label: "Definition of Done", status: "OK" },

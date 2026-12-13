@@ -92,9 +92,23 @@ Varredura de segredos dos repositórios públicos — verificação concluída e
 leitura parcial, histórico completo de commits não varrido e estado vivo de
 variáveis não verificado. Não é garantia de ausência total de segredos.
 
+## Estado atual — Fase 2 em produção (13 de dezembro de 2026)
+
+- Produção na Vercel servindo a Fase 2 (Studio OS), rotas Início, Estúdio,
+  Pipeline e Vitrine abrindo sem login.
+- “Compor com SIA” provado em **fallback local (Ateliê local)**. O caminho
+  remoto SIA **não está provado**: depende de crédito na xAI. Ao retestar,
+  conferir a linha de origem — “Origem: Orquestrador SIA (remoto)” indica
+  chave funcionando; “Origem: Ateliê local (fallback)” indica fallback.
+- Limites do endpoint SIA: 10 requisições/IP/hora e 100/dia (contadores em
+  memória, mitigação — não é teto distribuído), listas permitidas e
+  `max_tokens` 700.
+- Nitro em versão RC aceito por Dcs em 11 de dezembro de 2026.
+
 ## Privacidade e uso
-Este é um scaffold pessoal público sob governança AEGIS. Nos arquivos públicos
-atuais não há login, formulário de coleta nem envio de dados pessoais. O
-status exibido reflete verificações datadas e com escopo declarado; não
-garante ausência total de segredos, disponibilidade contínua ou certificação.
-Se uma função passar a coletar dados, esta página será atualizada antes do uso.
+Aplicativo pessoal público sob governança AEGIS, sem login. O Estúdio envia o
+pedido digitado à função de servidor apenas para compor a resposta; sem
+crédito remoto, a composição é local (fallback). Não há coleta nem
+armazenamento de dados pessoais nesta versão. O status exibido reflete
+verificações datadas e com escopo declarado; não garante ausência total de
+segredos, disponibilidade contínua ou certificação.
