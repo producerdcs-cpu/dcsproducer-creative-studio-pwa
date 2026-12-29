@@ -2,6 +2,12 @@
 
 **Fase 2** · Plataforma web do ecossistema Dcs Producer®
 
+## Links oficiais
+
+- Produção (Fase 2): https://dcsproducer-creative-studio-pwa.vercel.app
+- Repositório: https://github.com/producerdcs-cpu/dcsproducer-creative-studio-pwa
+- Portfólio Executivo: https://portfolio-layers-aegis-dh88.vercel.app/
+
 Centraliza produção, CRM de produção, Studio IA, Flow, MetaRAG Corpus, Vitrine, Governança (Gate Aegis) e Entrega.
 
 ## Agentes SIA ativos (pós Unhobble)
